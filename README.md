@@ -79,7 +79,7 @@ nyc-taxi-platform/
 - [x] Phase 1 — каркас репозитория
 - [x] Phase 2 — инфраструктура (docker-compose)
 - [x] Phase 3 — ingestion (bronze)
-- [ ] Phase 4 — обработка Spark (silver)
+- [x] Phase 4 — обработка Spark (silver)
 - [ ] Phase 5 — warehouse + dbt (gold)
 - [ ] Phase 6 — качество данных (Great Expectations)
 - [ ] Phase 7 — оркестрация end-to-end

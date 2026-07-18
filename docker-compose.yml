@@ -97,10 +97,17 @@ services:
     # bitnamilegacy — архив образов Bitnami (namespace bitnami/ опустел в 2025).
     image: bitnamilegacy/spark:3.5.6
     container_name: taxi-spark-master
+    # root: у дефолтного uid 1001 нет записи в passwd, из-за чего hadoop/s3a
+    # падает при UGI-логине (KerberosAuthException: invalid null input: name).
+    # Для локальной разработки это ок; в проде решается nss_wrapper-ом.
+    user: root
     environment:
       SPARK_MODE: master
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
+      # У пользователя контейнера (1001) нет записи в passwd — без этого
+      # hadoop-клиент падает с KerberosAuthException при работе с s3a.
+      HADOOP_USER_NAME: spark
     ports:
       - "${SPARK_MASTER_PORT:-7077}:7077"
       - "${SPARK_MASTER_WEBUI_PORT:-8081}:8080"
@@ -112,6 +119,7 @@ services:
   spark-worker:
     image: bitnamilegacy/spark:3.5.6
     container_name: taxi-spark-worker
+    user: root
     depends_on:
       - spark-master
     environment:
@@ -121,6 +129,7 @@ services:
       SPARK_WORKER_CORES: 2
       SPARK_RPC_AUTHENTICATION_ENABLED: "no"
       SPARK_RPC_ENCRYPTION_ENABLED: "no"
+      HADOOP_USER_NAME: spark
     volumes:
       - ./spark:/opt/spark-apps
       - ./data:/opt/spark-data
