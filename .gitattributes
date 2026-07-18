@@ -1,0 +1,7 @@
+# Скрипты и конфиги, которые исполняются внутри Linux-контейнеров,
+# ДОЛЖНЫ иметь LF-переводы строк, иначе bash/entrypoint падают с ошибкой \r.
+*.sh   text eol=lf
+Dockerfile text eol=lf
+*.py   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
