@@ -77,7 +77,7 @@ nyc-taxi-platform/
 ## Статус разработки
 
 - [x] Phase 1 — каркас репозитория
-- [ ] Phase 2 — инфраструктура (docker-compose)
+- [x] Phase 2 — инфраструктура (docker-compose)
 - [ ] Phase 3 — ingestion (bronze)
 - [ ] Phase 4 — обработка Spark (silver)
 - [ ] Phase 5 — warehouse + dbt (gold)
