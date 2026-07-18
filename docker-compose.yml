@@ -94,7 +94,8 @@ services:
 
   # ------------------------ Spark cluster ------------------------
   spark-master:
-    image: bitnami/spark:3.5
+    # bitnamilegacy — архив образов Bitnami (namespace bitnami/ опустел в 2025).
+    image: bitnamilegacy/spark:3.5.6
     container_name: taxi-spark-master
     environment:
       SPARK_MODE: master
@@ -109,7 +110,7 @@ services:
     restart: unless-stopped
 
   spark-worker:
-    image: bitnami/spark:3.5
+    image: bitnamilegacy/spark:3.5.6
     container_name: taxi-spark-worker
     depends_on:
       - spark-master
