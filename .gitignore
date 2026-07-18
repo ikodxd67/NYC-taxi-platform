@@ -37,3 +37,9 @@ metastore_db/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Claude / AI-ассистент (локальные файлы, не коммитим)
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+**/.claude/
