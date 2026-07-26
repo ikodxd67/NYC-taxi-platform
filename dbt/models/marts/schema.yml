@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: fct_daily_revenue
+    description: Дневная выручка и метрики поездок.
+    columns:
+      - name: trip_date
+        tests: [not_null, unique]
+      - name: revenue
+        tests: [not_null]
+
+  - name: fct_hourly_demand
+    description: Профиль спроса по часам и дням недели.
+    columns:
+      - name: hour_of_day
+        tests:
+          - not_null
+          - accepted_values:
+              values: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23]
+              quote: false
+
+  - name: fct_zone_stats
+    description: Статистика по зонам посадки.
+    columns:
+      - name: pickup_zone_id
+        tests: [not_null, unique]

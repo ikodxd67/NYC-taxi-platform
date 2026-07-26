@@ -6,15 +6,11 @@
 """
 from __future__ import annotations
 
-import os
-import tempfile
 from datetime import datetime
 
-import requests
 from airflow.decorators import dag, task
 
-from common import config
-from common.storage import object_exists, upload_file
+from common.ingest import download_month_to_bronze
 
 # Месяцы для загрузки по умолчанию. Можно переопределить при ручном запуске
 # через params -> "months".
@@ -40,33 +36,7 @@ def ingest_taxi():
     @task
     def ingest_month(month: str) -> str:
         """Скачивает parquet за месяц и грузит в bronze, если его там ещё нет."""
-        key = config.bronze_key(month)
-
-        if object_exists(key):
-            print(f"[skip] {key} уже есть в бакете {config.MINIO_BUCKET}")
-            return key
-
-        url = config.tlc_url(month)
-        print(f"[download] {url}")
-
-        # Скачиваем во временный файл, затем заливаем в MinIO.
-        with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp:
-            tmp_path = tmp.name
-        try:
-            with requests.get(url, stream=True, timeout=300) as resp:
-                resp.raise_for_status()
-                with open(tmp_path, "wb") as fh:
-                    for chunk in resp.iter_content(chunk_size=1024 * 1024):
-                        fh.write(chunk)
-
-            size_mb = os.path.getsize(tmp_path) / 1024 / 1024
-            print(f"[upload] {key} ({size_mb:.1f} MB) -> {config.MINIO_BUCKET}")
-            upload_file(tmp_path, key)
-        finally:
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
-
-        return key
+        return download_month_to_bronze(month)
 
     months = get_months()
     ingest_month.expand(month=months)

@@ -61,9 +61,28 @@ def transform_month(spark: SparkSession, bucket: str, month: str) -> dict:
         df
         # Единый нижний регистр имён колонок (в сырье они CamelCase).
         .select([F.col(c).alias(c.lower()) for c in df.columns])
-        # Типизация ключевых полей.
+        # Каноническая схема: в сырье TLC типы гуляют от месяца к месяцу
+        # (vendorid бывает INT32 и INT64) — silver обязан это выровнять,
+        # иначе union по партициям ломается при чтении.
+        .withColumn("vendorid", F.col("vendorid").cast("int"))
+        .withColumn("ratecodeid", F.col("ratecodeid").cast("int"))
+        .withColumn("pulocationid", F.col("pulocationid").cast("int"))
+        .withColumn("dolocationid", F.col("dolocationid").cast("int"))
+        .withColumn("payment_type", F.col("payment_type").cast("int"))
         .withColumn("passenger_count", F.col("passenger_count").cast("int"))
         .withColumn("trip_distance", F.col("trip_distance").cast("double"))
+        .withColumn("fare_amount", F.col("fare_amount").cast("double"))
+        .withColumn("extra", F.col("extra").cast("double"))
+        .withColumn("mta_tax", F.col("mta_tax").cast("double"))
+        .withColumn("tip_amount", F.col("tip_amount").cast("double"))
+        .withColumn("tolls_amount", F.col("tolls_amount").cast("double"))
+        .withColumn(
+            "improvement_surcharge", F.col("improvement_surcharge").cast("double")
+        )
+        .withColumn(
+            "congestion_surcharge", F.col("congestion_surcharge").cast("double")
+        )
+        .withColumn("airport_fee", F.col("airport_fee").cast("double"))
         .withColumn("total_amount", F.col("total_amount").cast("double"))
         # Вычисляемые поля.
         .withColumn(
@@ -112,13 +131,21 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    # Поддерживаем и `--months 2023-01 2023-02`, и `--months "2023-01 2023-02"`
+    # (Airflow передаёт список месяцев одним шаблонизированным аргументом).
+    months = [
+        m
+        for token in args.months
+        for m in token.replace(",", " ").split()
+    ]
+
     spark = build_spark()
     spark.conf.set(
         "spark.sql.sources.partitionOverwriteMode", "dynamic"
     )
 
     try:
-        for month in args.months:
+        for month in months:
             stats = transform_month(spark, args.bucket, month)
             dropped = stats["rows_in"] - stats["rows_out"]
             pct = 100.0 * dropped / max(stats["rows_in"], 1)

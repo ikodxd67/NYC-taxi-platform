@@ -21,12 +21,16 @@ x-airflow-common: &airflow-common
     MINIO_ENDPOINT: http://minio:9000
     MINIO_BUCKET: ${MINIO_BUCKET}
     SPARK_MASTER_URL: spark://spark-master:7077
+    # Готовое подключение для SparkSubmitOperator (conn_id=spark_default),
+    # чтобы не заводить его руками в UI. Итоговый --master spark://spark-master:7077.
+    AIRFLOW_CONN_SPARK_DEFAULT: '{"conn_type": "spark", "host": "spark://spark-master", "port": 7077}'
+    # Хост Postgres-warehouse для JDBC-джоба silver_to_postgres.
+    PG_HOST: postgres
     _PIP_ADDITIONAL_REQUIREMENTS: ""
   volumes:
     - ./dags:/opt/airflow/dags
     - ./spark:/opt/airflow/spark
     - ./scripts:/opt/airflow/scripts
-    - ./great_expectations:/opt/airflow/great_expectations
     - ./dbt:/opt/airflow/dbt
     - airflow-logs:/opt/airflow/logs
   user: "${AIRFLOW_UID:-50000}:0"

@@ -12,6 +12,12 @@ RUN apt-get update \
 
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
+# dbt ставим в отдельный venv: у него жёсткие пины (jinja2, click, agate),
+# которые конфликтуют с зависимостями Airflow. Изоляция venv-ом снимает конфликт;
+# DAG вызывает его по полному пути /opt/dbt-venv/bin/dbt.
+RUN python -m venv /opt/dbt-venv \
+    && /opt/dbt-venv/bin/pip install --no-cache-dir dbt-postgres==1.8.2
+
 USER airflow
 COPY requirements.txt /requirements.txt
 RUN pip install --no-cache-dir -r /requirements.txt

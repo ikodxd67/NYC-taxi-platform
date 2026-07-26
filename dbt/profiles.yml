@@ -1,0 +1,14 @@
+# Подключение dbt к Postgres-warehouse (хост "postgres" внутри docker-сети).
+# Значения совпадают с .env docker-compose.
+nyc_taxi:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'postgres') }}"
+      port: 5432
+      user: "{{ env_var('POSTGRES_USER', 'taxi') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'taxi_pass') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'taxi') }}"
+      schema: public
+      threads: 4
