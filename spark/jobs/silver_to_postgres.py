@@ -1,4 +1,4 @@
-"""Spark job: silver (MinIO) -> Postgres raw.yellow_trips (Phase 5).
+"""Spark job: silver (S3) -> Postgres raw.yellow_trips (Phase 5).
 
 Читает очищенный silver-слой и грузит в warehouse через JDBC.
 Полная перезапись таблицы: источник правды — data lake, Postgres — витрина
@@ -17,9 +17,9 @@ from pyspark.sql import SparkSession
 
 
 def build_spark(app_name: str = "silver_to_postgres") -> SparkSession:
-    endpoint = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
-    access_key = os.getenv("AWS_ACCESS_KEY_ID", "minioadmin")
-    secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "minioadmin")
+    endpoint = os.getenv("S3_ENDPOINT", "http://s3:9000")
+    access_key = os.getenv("AWS_ACCESS_KEY_ID", "taxi")
+    secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "taxi12345")
 
     return (
         SparkSession.builder.appName(app_name)
@@ -38,7 +38,7 @@ def build_spark(app_name: str = "silver_to_postgres") -> SparkSession:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bucket", default=os.getenv("MINIO_BUCKET", "taxi-lake"))
+    parser.add_argument("--bucket", default=os.getenv("S3_BUCKET", "taxi-lake"))
     parser.add_argument("--pg-host", default=os.getenv("PG_HOST", "postgres"))
     parser.add_argument("--pg-db", default=os.getenv("POSTGRES_DB", "taxi"))
     parser.add_argument("--pg-user", default=os.getenv("POSTGRES_USER", "taxi"))

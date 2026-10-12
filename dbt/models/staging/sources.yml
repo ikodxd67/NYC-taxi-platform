@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: raw
-    description: Сырые поездки, загруженные из silver-слоя MinIO в Postgres.
+    description: Сырые поездки, загруженные из silver-слоя S3 в Postgres.
     schema: raw
     tables:
       - name: yellow_trips

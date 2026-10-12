@@ -1,11 +1,11 @@
 # Доп. зависимости для Airflow-образа.
-# Провайдеры для оркестрации Spark и работы с S3/MinIO.
+# Провайдеры для оркестрации Spark и работы с S3.
 apache-airflow-providers-apache-spark==4.11.1
 apache-airflow-providers-amazon==8.28.0
 
 # PySpark-клиент (версия совпадает со Spark в контейнерах spark).
 pyspark==3.5.6
 
-# Работа с MinIO/S3 из тасков (download, проверки).
+# Работа с S3 из тасков (download, проверки).
 boto3==1.35.36
 requests==2.32.3

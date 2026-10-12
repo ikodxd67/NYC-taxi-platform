@@ -5,11 +5,11 @@
 """
 import os
 
-# --- MinIO / S3 (data lake) ---
-MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
-MINIO_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY_ID", "minioadmin")
-MINIO_SECRET_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "minioadmin")
-MINIO_BUCKET = os.getenv("MINIO_BUCKET", "taxi-lake")
+# --- S3, SeaweedFS (data lake) ---
+S3_ENDPOINT = os.getenv("S3_ENDPOINT", "http://s3:9000")
+S3_ACCESS_KEY = os.getenv("AWS_ACCESS_KEY_ID", "taxi")
+S3_SECRET_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "taxi12345")
+S3_BUCKET = os.getenv("S3_BUCKET", "taxi-lake")
 
 # --- Источник данных: NYC TLC Yellow Taxi (месячные parquet) ---
 TLC_BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"

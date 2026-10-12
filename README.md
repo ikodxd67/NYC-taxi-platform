@@ -29,8 +29,8 @@ a warehouse and dbt marts with tests. Everything runs in Docker Compose.
 
 ```mermaid
 flowchart LR
-    TLC[NYC TLC<br/>Parquet] -->|ingest, per month| BR[(MinIO<br/>bronze)]
-    BR -->|Spark| SV[(MinIO<br/>silver)]
+    TLC[NYC TLC<br/>Parquet] -->|ingest, per month| BR[(S3, SeaweedFS<br/>bronze)]
+    BR -->|Spark| SV[(S3, SeaweedFS<br/>silver)]
     SV --> DQ{Spark<br/>DQ gate}
     DQ -->|Spark JDBC| RAW[(PostgreSQL<br/>raw)]
     RAW -->|dbt| GOLD[(PostgreSQL<br/>analytics marts)]
@@ -44,7 +44,7 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
     → load_postgres → dbt_build
 ```
 
-- **ingest** — downloads TLC Parquet into bronze (MinIO), idempotent;
+- **ingest** — downloads TLC Parquet into bronze (S3), idempotent;
 - **spark_bronze_to_silver** — Spark cleans and types bronze → silver
   (partitioned by year/month);
 - **dq_validate_silver** — not-null and range checks on key fields; fails
@@ -58,7 +58,7 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
 | Layer | Technology |
 |------|-----------|
 | Orchestration | Apache Airflow |
-| Data lake | MinIO (S3-compatible) + Parquet |
+| Data lake | SeaweedFS (S3 API) + Parquet |
 | Processing | Apache Spark 3.5 (PySpark), standalone cluster |
 | Warehouse | PostgreSQL 16 |
 | Transformations | dbt |
@@ -66,11 +66,6 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
 | Infrastructure | Docker Compose |
 
 ## Running it
-
-> **Known issue:** `docker-compose.yml` uses `minio/minio:latest`, and MinIO
-> images stopped being available on Docker Hub in September 2026. A fresh
-> `docker compose up` will fail to pull them until the lake is moved to
-> another S3-compatible store.
 
 ```bash
 git clone https://github.com/ikodxd67/NYC-taxi-platform.git
@@ -83,7 +78,7 @@ docker compose up -d
 | Service | URL | Login |
 |--------|-----|-------|
 | Airflow | http://localhost:8080 | admin / admin |
-| MinIO Console | http://localhost:9001 | minioadmin / minioadmin |
+| SeaweedFS filer (lake browser) | http://localhost:8888 | — |
 | Spark UI | http://localhost:8081 | — |
 
 Run the pipeline: Airflow UI → DAG `nyc_taxi_pipeline` → Trigger.

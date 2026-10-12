@@ -5,7 +5,7 @@
     ingest ──► spark_bronze_to_silver ──► dq_validate_silver
            ──► load_postgres ──► dbt_build
 
-  1. ingest                — качает parquet TLC в bronze (MinIO), по таску на месяц;
+  1. ingest                — качает parquet TLC в bronze (S3), по таску на месяц;
   2. spark_bronze_to_silver — Spark чистит/типизирует bronze -> silver;
   3. dq_validate_silver     — гейт качества: падает, если silver нарушает контракт;
   4. load_postgres          — Spark грузит silver -> Postgres raw.yellow_trips;

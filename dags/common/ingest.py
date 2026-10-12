@@ -11,7 +11,7 @@ import tempfile
 import requests
 
 from common import config
-from common.storage import object_exists, upload_file
+from common.storage import ensure_bucket, object_exists, upload_file
 
 
 def download_month_to_bronze(month: str) -> str:
@@ -22,14 +22,15 @@ def download_month_to_bronze(month: str) -> str:
     """
     key = config.bronze_key(month)
 
+    ensure_bucket()
     if object_exists(key):
-        print(f"[skip] {key} уже есть в бакете {config.MINIO_BUCKET}")
+        print(f"[skip] {key} уже есть в бакете {config.S3_BUCKET}")
         return key
 
     url = config.tlc_url(month)
     print(f"[download] {url}")
 
-    # Скачиваем во временный файл, затем заливаем в MinIO.
+    # Скачиваем во временный файл, затем заливаем в S3.
     with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp:
         tmp_path = tmp.name
     try:
@@ -40,7 +41,7 @@ def download_month_to_bronze(month: str) -> str:
                     fh.write(chunk)
 
         size_mb = os.path.getsize(tmp_path) / 1024 / 1024
-        print(f"[upload] {key} ({size_mb:.1f} MB) -> {config.MINIO_BUCKET}")
+        print(f"[upload] {key} ({size_mb:.1f} MB) -> {config.S3_BUCKET}")
         upload_file(tmp_path, key)
     finally:
         if os.path.exists(tmp_path):

@@ -30,8 +30,8 @@
 
 ```mermaid
 flowchart LR
-    TLC[NYC TLC<br/>Parquet] -->|ingest, по месяцу| BR[(MinIO<br/>bronze)]
-    BR -->|Spark| SV[(MinIO<br/>silver)]
+    TLC[NYC TLC<br/>Parquet] -->|ingest, по месяцу| BR[(S3, SeaweedFS<br/>bronze)]
+    BR -->|Spark| SV[(S3, SeaweedFS<br/>silver)]
     SV --> DQ{Spark<br/>DQ-гейт}
     DQ -->|Spark JDBC| RAW[(PostgreSQL<br/>raw)]
     RAW -->|dbt| GOLD[(PostgreSQL<br/>витрины analytics)]
@@ -45,7 +45,7 @@ ingest (по таску на месяц) → spark_bronze_to_silver → dq_valid
     → load_postgres → dbt_build
 ```
 
-- **ingest** — качает parquet TLC в bronze (MinIO), идемпотентно;
+- **ingest** — качает parquet TLC в bronze (S3), идемпотентно;
 - **spark_bronze_to_silver** — Spark чистит и типизирует bronze → silver
   (партиции по году/месяцу);
 - **dq_validate_silver** — not-null и диапазоны ключевых полей; при нарушении
@@ -59,7 +59,7 @@ ingest (по таску на месяц) → spark_bronze_to_silver → dq_valid
 | Слой | Технология |
 |------|-----------|
 | Оркестрация | Apache Airflow |
-| Data lake | MinIO (S3-совместимый) + Parquet |
+| Data lake | SeaweedFS (S3 API) + Parquet |
 | Обработка | Apache Spark 3.5 (PySpark), standalone-кластер |
 | Хранилище | PostgreSQL 16 |
 | Трансформации | dbt |
@@ -67,11 +67,6 @@ ingest (по таску на месяц) → spark_bronze_to_silver → dq_valid
 | Инфраструктура | Docker Compose |
 
 ## Запуск
-
-> **Известная проблема:** `docker-compose.yml` использует `minio/minio:latest`,
-> а образы MinIO в сентябре 2026 перестали быть доступны на Docker Hub. Свежий
-> `docker compose up` не скачает их, пока озеро не переведено на другое
-> S3-совместимое хранилище.
 
 ```bash
 git clone https://github.com/ikodxd67/NYC-taxi-platform.git
@@ -84,7 +79,7 @@ docker compose up -d
 | Сервис | URL | Логин |
 |--------|-----|-------|
 | Airflow | http://localhost:8080 | admin / admin |
-| MinIO Console | http://localhost:9001 | minioadmin / minioadmin |
+| SeaweedFS filer (просмотр озера) | http://localhost:8888 | — |
 | Spark UI | http://localhost:8081 | — |
 
 Запустить пайплайн: Airflow UI → DAG `nyc_taxi_pipeline` → Trigger.

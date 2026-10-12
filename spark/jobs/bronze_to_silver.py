@@ -1,6 +1,6 @@
 """Spark job: bronze -> silver (Phase 4).
 
-Читает сырые parquet NYC Yellow Taxi из MinIO (bronze/), чистит и типизирует,
+Читает сырые parquet NYC Yellow Taxi из S3 (bronze/), чистит и типизирует,
 добавляет вычисляемые поля и пишет в silver/ партиционированно по году/месяцу.
 
 Запуск (через spark-submit из Airflow или вручную):
@@ -24,10 +24,10 @@ from pyspark.sql import SparkSession, functions as F
 
 
 def build_spark(app_name: str = "bronze_to_silver") -> SparkSession:
-    """SparkSession с настройками доступа к MinIO через s3a."""
-    endpoint = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
-    access_key = os.getenv("AWS_ACCESS_KEY_ID", "minioadmin")
-    secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "minioadmin")
+    """SparkSession с настройками доступа к S3 через s3a."""
+    endpoint = os.getenv("S3_ENDPOINT", "http://s3:9000")
+    access_key = os.getenv("AWS_ACCESS_KEY_ID", "taxi")
+    secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "taxi12345")
 
     return (
         SparkSession.builder.appName(app_name)
@@ -127,7 +127,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--months", nargs="+", required=True, help="YYYY-MM ...")
     parser.add_argument(
-        "--bucket", default=os.getenv("MINIO_BUCKET", "taxi-lake")
+        "--bucket", default=os.getenv("S3_BUCKET", "taxi-lake")
     )
     args = parser.parse_args()
 

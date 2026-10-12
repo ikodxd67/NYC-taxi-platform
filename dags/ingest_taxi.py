@@ -1,6 +1,6 @@
 """DAG `ingest_taxi` — Phase 3: загрузка сырых данных NYC Taxi в bronze-слой.
 
-Для каждого месяца скачивает parquet с CDN TLC и кладёт в MinIO (bronze/).
+Для каждого месяца скачивает parquet с CDN TLC и кладёт в S3 (bronze/).
 Идемпотентно: если файл уже есть в бакете — скачивание пропускается.
 Использует динамический маппинг тасков (по одному таску на месяц).
 """
@@ -19,7 +19,7 @@ DEFAULT_MONTHS = ["2023-01", "2023-02", "2023-03"]
 
 @dag(
     dag_id="ingest_taxi",
-    description="Скачивание NYC Taxi parquet в bronze-слой MinIO",
+    description="Скачивание NYC Taxi parquet в bronze-слой S3",
     schedule=None,  # запускается вручную или из общего пайплайна
     start_date=datetime(2023, 1, 1),
     catchup=False,

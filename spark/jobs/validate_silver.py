@@ -25,9 +25,9 @@ from pyspark.sql import SparkSession, functions as F
 
 
 def build_spark(app_name: str = "validate_silver") -> SparkSession:
-    endpoint = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
-    access_key = os.getenv("AWS_ACCESS_KEY_ID", "minioadmin")
-    secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "minioadmin")
+    endpoint = os.getenv("S3_ENDPOINT", "http://s3:9000")
+    access_key = os.getenv("AWS_ACCESS_KEY_ID", "taxi")
+    secret_key = os.getenv("AWS_SECRET_ACCESS_KEY", "taxi12345")
 
     return (
         SparkSession.builder.appName(app_name)
@@ -107,7 +107,7 @@ def validate(spark: SparkSession, bucket: str) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--bucket", default=os.getenv("MINIO_BUCKET", "taxi-lake"))
+    parser.add_argument("--bucket", default=os.getenv("S3_BUCKET", "taxi-lake"))
     args = parser.parse_args()
 
     spark = build_spark()
