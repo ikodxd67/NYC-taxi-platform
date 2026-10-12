@@ -1,105 +1,117 @@
-# NYC Taxi — End-to-End Data Platform
+# NYC Taxi — end-to-end data platform
 
-Продакшн-подобный дата-пайплайн на публичном датасете **NYC TLC Yellow Taxi Trips**.
-Показывает полный цикл дата-инженерии: оркестрация → data lake → распределённая обработка
-→ warehouse → трансформации → качество данных → BI. Весь стек поднимается одной командой
-`docker compose up`.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Архитектура
+**English** · [Русский](README.ru.md)
 
-```
-┌──────────────┐   ┌─────────────────────────── Apache Airflow (оркестрация) ───────────────────────────┐
-│  NYC TLC      │   │                                                                                     │
-│  parquet      │──►│  ingest ──► spark_transform ──► dq_validate ──► load_postgres ──► dbt_build         │
-│  (источник)   │   │     │              │                  │               │               │             │
-└──────────────┘   └─────┼──────────────┼──────────────────┼───────────────┼───────────────┼─────────────┘
-                         ▼              ▼                  ▼               ▼               ▼
-                    ┌─────────┐   ┌─────────┐        ┌─────────┐   ┌───────────┐   ┌───────────┐
-                    │ MinIO   │   │  Spark  │        │  Spark  │   │ PostgreSQL│   │ PostgreSQL│
-                    │ bronze/ │──►│ (silver)│───────►│ DQ-гейт │   │  (raw)    │──►│ analytics │
-                    │ (raw)   │   │         │        │         │   │           │   │ (dbt gold)│
-                    └─────────┘   └─────────┘        └─────────┘   └───────────┘   └─────┬─────┘
-                                                                                          ▼
-                                                                                    ┌──────────┐
-                                                                                    │ Metabase │
-                                                                                    │ дашборд  │
-                                                                                    └──────────┘
-```
+A batch pipeline over the public **NYC TLC Yellow Taxi Trips** dataset that
+covers the whole data engineering loop in one Airflow run: ingestion into a
+data lake, distributed processing in Spark, a data quality gate, loading into
+a warehouse and dbt marts with tests. Everything runs in Docker Compose.
 
-**Medallion-архитектура:** bronze (сырьё как есть) → silver (очищено, типизировано) →
-gold (агрегированные витрины для аналитики).
+> **About the data.** This project uses the **real public** TLC trip records
+> (monthly Parquet files from the NYC Taxi & Limousine Commission). By default
+> the pipeline loads three months: 2023-01 to 2023-03.
 
-## Стек
+## Key points
 
-| Слой | Технология |
-|------|-----------|
-| Оркестрация | Apache Airflow |
-| Data Lake | MinIO (S3-совместимый) + Parquet |
-| Обработка | Apache Spark (PySpark) |
-| Warehouse | PostgreSQL |
-| Трансформации | dbt |
-| Качество данных | Spark DQ-гейт (fail-fast) + dbt tests |
-| Визуализация | Metabase |
-| Инфраструктура | Docker Compose |
+- **One DAG, all layers:** `nyc_taxi_pipeline` goes from download to tested
+  marts; ingestion uses dynamic task mapping, one task per month.
+- **Medallion layout:** bronze (raw Parquet as is) → silver (cleaned, typed,
+  partitioned by year/month) → gold (dbt marts).
+- **Fail-fast quality gate:** a Spark job checks not-null and value ranges on
+  silver and stops the pipeline before anything reaches the warehouse.
+- **Spark on a standalone cluster:** jobs are submitted from Airflow with
+  `SparkSubmitOperator` (client mode); dbt lives in its own venv inside the
+  Airflow image so its pins do not clash with Airflow.
 
-## Быстрый старт
+## Architecture
 
-```bash
-git clone <repo>
-cd nyc-taxi-platform
-cp .env.example .env
-docker compose up -d
+```mermaid
+flowchart LR
+    TLC[NYC TLC<br/>Parquet] -->|ingest, per month| BR[(MinIO<br/>bronze)]
+    BR -->|Spark| SV[(MinIO<br/>silver)]
+    SV --> DQ{Spark<br/>DQ gate}
+    DQ -->|Spark JDBC| RAW[(PostgreSQL<br/>raw)]
+    RAW -->|dbt| GOLD[(PostgreSQL<br/>analytics marts)]
+    AF[Airflow] -.-> TLC
 ```
 
-| Сервис | URL | Логин |
-|--------|-----|-------|
-| Airflow | http://localhost:8080 | admin / admin |
-| MinIO Console | http://localhost:9001 | minioadmin / minioadmin |
-| Metabase | http://localhost:3000 | (мастер при первом входе) |
-| Spark UI | http://localhost:8081 | — |
-
-Запустить пайплайн: Airflow UI → DAG `nyc_taxi_pipeline` → Trigger.
-
-## Структура репозитория
+DAG `nyc_taxi_pipeline`:
 
 ```
-nyc-taxi-platform/
-├── docker-compose.yml      # весь стек
-├── .env.example            # шаблон конфигурации
-├── dags/                   # Airflow DAG-и (ingest_taxi, nyc_taxi_pipeline)
-├── spark/jobs/             # PySpark задачи (bronze→silver, DQ-гейт, silver→Postgres)
-├── dbt/                    # dbt-проект (staging → marts)
-├── scripts/                # helper-скрипты
-└── data/                   # локальный кеш (не в git)
-```
-
-## Пайплайн end-to-end
-
-DAG `nyc_taxi_pipeline` связывает все слои в один запуск:
-
-```
-ingest (по таску на месяц) → spark_bronze_to_silver → dq_validate_silver
+ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
     → load_postgres → dbt_build
 ```
 
-- **ingest** — качает parquet TLC в bronze (MinIO), идемпотентно;
-- **spark_bronze_to_silver** — Spark чистит/типизирует bronze → silver (партиции по году/месяцу);
-- **dq_validate_silver** — гейт качества: not-null и диапазоны ключевых полей;
-  падает и останавливает пайплайн при нарушении (fail-fast);
-- **load_postgres** — Spark грузит silver → Postgres `raw.yellow_trips` (JDBC);
-- **dbt_build** — dbt строит витрины gold (`fct_daily_revenue`, `fct_hourly_demand`,
-  `fct_zone_stats`) и прогоняет тесты.
+- **ingest** — downloads TLC Parquet into bronze (MinIO), idempotent;
+- **spark_bronze_to_silver** — Spark cleans and types bronze → silver
+  (partitioned by year/month);
+- **dq_validate_silver** — not-null and range checks on key fields; fails
+  and stops the pipeline on violation;
+- **load_postgres** — Spark loads silver → Postgres `raw.yellow_trips` (JDBC);
+- **dbt_build** — dbt builds the gold marts (`fct_daily_revenue`,
+  `fct_hourly_demand`, `fct_zone_stats`) and runs their tests.
 
-Spark-шаги сабмитятся в standalone-кластер через `SparkSubmitOperator` (client mode);
-dbt изолирован в отдельном venv, чтобы его пины не конфликтовали с Airflow.
+## Stack
 
-## Статус разработки
+| Layer | Technology |
+|------|-----------|
+| Orchestration | Apache Airflow |
+| Data lake | MinIO (S3-compatible) + Parquet |
+| Processing | Apache Spark 3.5 (PySpark), standalone cluster |
+| Warehouse | PostgreSQL 16 |
+| Transformations | dbt |
+| Data quality | Spark DQ gate (fail-fast) + dbt tests |
+| Infrastructure | Docker Compose |
 
-- [x] Phase 1 — каркас репозитория
-- [x] Phase 2 — инфраструктура (docker-compose)
-- [x] Phase 3 — ingestion (bronze)
-- [x] Phase 4 — обработка Spark (silver)
-- [x] Phase 5 — warehouse + dbt (gold)
-- [x] Phase 6 — качество данных (Spark DQ-гейт + dbt tests)
-- [x] Phase 7 — оркестрация end-to-end (`nyc_taxi_pipeline`)
-- [ ] Phase 8 — BI-дашборд в Metabase (подключается вручную к `analytics`-витринам)
+## Running it
+
+> **Known issue:** `docker-compose.yml` uses `minio/minio:latest`, and MinIO
+> images stopped being available on Docker Hub in September 2026. A fresh
+> `docker compose up` will fail to pull them until the lake is moved to
+> another S3-compatible store.
+
+```bash
+git clone https://github.com/ikodxd67/NYC-taxi-platform.git
+cd NYC-taxi-platform
+cp .env.example .env
+docker compose build
+docker compose up -d
+```
+
+| Service | URL | Login |
+|--------|-----|-------|
+| Airflow | http://localhost:8080 | admin / admin |
+| MinIO Console | http://localhost:9001 | minioadmin / minioadmin |
+| Spark UI | http://localhost:8081 | — |
+
+Run the pipeline: Airflow UI → DAG `nyc_taxi_pipeline` → Trigger.
+
+Windows setup notes (WSL2, Docker Desktop) are in [SETUP.md](SETUP.md)
+(in Russian).
+
+## Layout
+
+```
+docker-compose.yml      the whole stack
+.env.example            configuration template
+dags/                   Airflow DAGs (ingest_taxi, nyc_taxi_pipeline)
+spark/jobs/             PySpark jobs (bronze→silver, DQ gate, silver→Postgres)
+dbt/                    dbt project (staging → marts)
+data/                   local cache (not in git)
+```
+
+## What is not here
+
+- **No BI dashboard yet.** Metabase is in the compose file, but the dashboard
+  over the `analytics` marts has not been built.
+- **No tests or CI** for the Python and Spark code; quality is enforced only
+  by the DQ gate and dbt tests at run time.
+- **Full reload, not incremental:** each run rewrites the selected months;
+  the marts are flat aggregates without dimensions or SCD.
+- **No benchmarks.** The project has no measured performance numbers yet.
+
+## License
+
+[MIT](LICENSE)
