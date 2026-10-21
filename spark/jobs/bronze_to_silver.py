@@ -20,7 +20,7 @@ from __future__ import annotations
 import argparse
 import os
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import DataFrame, SparkSession, functions as F
 
 
 def build_spark(app_name: str = "bronze_to_silver") -> SparkSession:
@@ -44,20 +44,9 @@ def build_spark(app_name: str = "bronze_to_silver") -> SparkSession:
     )
 
 
-def transform_month(spark: SparkSession, bucket: str, month: str) -> dict:
-    """Обрабатывает один месяц: чтение bronze -> очистка -> запись silver.
-
-    Возвращает статистику {rows_in, rows_out} для логов/валидации.
-    """
-    bronze_path = f"s3a://{bucket}/bronze/yellow/yellow_tripdata_{month}.parquet"
-    silver_path = f"s3a://{bucket}/silver/yellow"
-
-    df = spark.read.parquet(bronze_path)
-    rows_in = df.count()
-
-    year, mon = month.split("-")
-
-    cleaned = (
+def clean(df: DataFrame, year: int, mon: int) -> DataFrame:
+    """Чистая трансформация bronze -> silver без ввода-вывода (её гоняют unit-тесты)."""
+    return (
         df
         # Единый нижний регистр имён колонок (в сырье они CamelCase).
         .select([F.col(c).alias(c.lower()) for c in df.columns])
@@ -109,6 +98,21 @@ def transform_month(spark: SparkSession, bucket: str, month: str) -> dict:
         )
     )
 
+
+def transform_month(spark: SparkSession, bucket: str, month: str) -> dict:
+    """Обрабатывает один месяц: чтение bronze -> очистка -> запись silver.
+
+    Возвращает статистику {rows_in, rows_out} для логов/валидации.
+    """
+    bronze_path = f"s3a://{bucket}/bronze/yellow/yellow_tripdata_{month}.parquet"
+    silver_path = f"s3a://{bucket}/silver/yellow"
+
+    df = spark.read.parquet(bronze_path)
+    rows_in = df.count()
+
+    year, mon = month.split("-")
+    cleaned = clean(df, int(year), int(mon))
+
     rows_out = cleaned.count()
 
     (
@@ -123,6 +127,12 @@ def transform_month(spark: SparkSession, bucket: str, month: str) -> dict:
     return {"month": month, "rows_in": rows_in, "rows_out": rows_out}
 
 
+def parse_months(tokens: list[str]) -> list[str]:
+    """Поддерживаем и `--months 2023-01 2023-02`, и `--months "2023-01 2023-02"`
+    (Airflow передаёт список месяцев одним шаблонизированным аргументом)."""
+    return [m for token in tokens for m in token.replace(",", " ").split()]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--months", nargs="+", required=True, help="YYYY-MM ...")
@@ -131,13 +141,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # Поддерживаем и `--months 2023-01 2023-02`, и `--months "2023-01 2023-02"`
-    # (Airflow передаёт список месяцев одним шаблонизированным аргументом).
-    months = [
-        m
-        for token in args.months
-        for m in token.replace(",", " ").split()
-    ]
+    months = parse_months(args.months)
 
     spark = build_spark()
     spark.conf.set(

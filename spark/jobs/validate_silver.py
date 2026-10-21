@@ -21,7 +21,7 @@ import argparse
 import os
 import sys
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import DataFrame, SparkSession, functions as F
 
 
 def build_spark(app_name: str = "validate_silver") -> SparkSession:
@@ -65,8 +65,12 @@ RANGE_COLUMNS = {
 
 
 def validate(spark: SparkSession, bucket: str) -> list[str]:
-    """Прогоняет ожидания и возвращает список нарушений (пустой = всё ок)."""
-    df = spark.read.parquet(f"s3a://{bucket}/silver/yellow").cache()
+    """Читает silver и прогоняет ожидания; список нарушений (пустой = всё ок)."""
+    return check(spark.read.parquet(f"s3a://{bucket}/silver/yellow").cache())
+
+
+def check(df: DataFrame) -> list[str]:
+    """Ожидания к silver без ввода-вывода (её гоняют unit-тесты)."""
     failures: list[str] = []
 
     total = df.count()
