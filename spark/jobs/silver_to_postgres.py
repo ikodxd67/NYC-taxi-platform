@@ -1,8 +1,8 @@
 """Spark job: silver (S3) -> Postgres raw.yellow_trips (Phase 5).
 
 Читает очищенный silver-слой и грузит в warehouse через JDBC.
-Полная перезапись таблицы: источник правды — data lake, Postgres — витрина
-для dbt/BI, поэтому overwrite безопасен и идемпотентен.
+Полная перезапись таблицы (TRUNCATE + INSERT): источник правды — data lake,
+Postgres — витрина для dbt/BI, поэтому перезапись безопасна и идемпотентна.
 
 Запуск:
     spark-submit --packages org.apache.hadoop:hadoop-aws:3.3.4,org.postgresql:postgresql:42.7.4 \
@@ -61,6 +61,9 @@ def main() -> None:
             .option("password", args.pg_password)
             .option("driver", "org.postgresql.Driver")
             .option("batchsize", 10000)
+            # TRUNCATE вместо DROP: на таблице висит view dbt (staging.stg_yellow_trips),
+            # и DROP на повторном запуске падает «other objects depend on it».
+            .option("truncate", "true")
             .mode("overwrite")
             .save()
         )
