@@ -41,11 +41,11 @@
                       "Entity": "fct_trips_hourly"
                     }
                   },
-                  "Property": "Revenue"
+                  "Property": "Total Revenue"
                 }
               },
-              "queryRef": "fct_trips_hourly.Revenue",
-              "nativeQueryRef": "Revenue"
+              "queryRef": "fct_trips_hourly.Total Revenue",
+              "nativeQueryRef": "Total Revenue"
             }
           ]
         }

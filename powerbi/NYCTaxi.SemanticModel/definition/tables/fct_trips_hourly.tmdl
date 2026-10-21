@@ -1,23 +1,23 @@
 table fct_trips_hourly
 	lineageTag: 79d49258-90f1-50e2-8349-b65001afda85
 
-	measure 'Trips' = SUM ( fct_trips_hourly[trips] )
+	measure 'Total Trips' = SUM ( fct_trips_hourly[trips] )
 		formatString: #,0
 		lineageTag: d8a1e63c-28be-5a69-88ff-3216c9b4f479
 
-	measure 'Revenue' = SUM ( fct_trips_hourly[revenue] )
+	measure 'Total Revenue' = SUM ( fct_trips_hourly[revenue] )
 		formatString: \$#,0
 		lineageTag: f2aad5f3-71f2-5afb-98a4-7db779962ab9
 
-	measure 'Avg Fare per Trip' = DIVIDE ( [Revenue], [Trips] )
+	measure 'Avg Fare per Trip' = DIVIDE ( [Total Revenue], [Total Trips] )
 		formatString: \$#,0.00
 		lineageTag: cad214e5-101c-5365-929a-f053ff7037ec
 
-	measure 'Avg Distance (mi)' = DIVIDE ( SUM ( fct_trips_hourly[distance_miles] ), [Trips] )
+	measure 'Avg Distance (mi)' = DIVIDE ( SUM ( fct_trips_hourly[distance_miles] ), [Total Trips] )
 		formatString: #,0.0
 		lineageTag: 27e31e5d-f2c6-5479-9854-f57b94edca33
 
-	measure 'Avg Duration (min)' = DIVIDE ( SUM ( fct_trips_hourly[duration_min] ), [Trips] )
+	measure 'Avg Duration (min)' = DIVIDE ( SUM ( fct_trips_hourly[duration_min] ), [Total Trips] )
 		formatString: #,0.0
 		lineageTag: 3c1962f0-acc4-5b64-a1b4-552ea06cc9fc
 
@@ -25,7 +25,7 @@ table fct_trips_hourly
 		formatString: 0.0%
 		lineageTag: dc7f1667-1448-55fe-bea6-f35fe65ce2f1
 
-	measure 'Passengers per Trip' = DIVIDE ( SUM ( fct_trips_hourly[passengers] ), [Trips] )
+	measure 'Passengers per Trip' = DIVIDE ( SUM ( fct_trips_hourly[passengers] ), [Total Trips] )
 		formatString: #,0.00
 		lineageTag: 21832a24-d725-518d-a9d7-441bb382cf0b
 
