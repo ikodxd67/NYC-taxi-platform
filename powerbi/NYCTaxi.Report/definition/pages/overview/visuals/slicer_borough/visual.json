@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "slicer_borough",
   "position": {
-    "x": 270,
-    "y": 16,
+    "x": 270.3951367781155,
+    "y": 15.562310030395137,
     "z": 2000,
-    "width": 240,
-    "height": 70,
+    "height": 106.99088145896657,
+    "width": 239.27051671732525,
     "tabOrder": 2000
   },
   "visual": {
@@ -27,13 +27,20 @@
                 }
               },
               "queryRef": "dim_zone.borough",
-              "nativeQueryRef": "borough"
+              "nativeQueryRef": "borough",
+              "active": true
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {}
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -55,6 +62,25 @@
           }
         }
       ]
-    }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "4c56e2be1bb1701ef63b",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_zone"
+              }
+            },
+            "Property": "borough"
+          }
+        },
+        "type": "Categorical"
+      }
+    ]
   }
 }

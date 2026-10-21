@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "card_0",
   "position": {
-    "x": 20,
-    "y": 100,
+    "x": 20.425531914893618,
+    "y": 122.55319148936171,
     "z": 3000,
-    "width": 300,
-    "height": 110,
+    "height": 87.537993920972653,
+    "width": 299.57446808510639,
     "tabOrder": 3000
   },
   "visual": {
@@ -34,5 +34,23 @@
       }
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "31b696d59e767c6c29d3",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fct_trips_hourly"
+              }
+            },
+            "Property": "Total Trips"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

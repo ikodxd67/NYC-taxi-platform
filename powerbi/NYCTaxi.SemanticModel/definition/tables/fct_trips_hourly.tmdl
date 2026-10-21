@@ -36,6 +36,8 @@ table fct_trips_hourly
 		summarizeBy: none
 		sourceColumn: trip_date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column hour_of_day
 		dataType: int64
 		lineageTag: fb22416f-a63b-5005-9b28-bbed157543a5

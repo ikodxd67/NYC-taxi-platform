@@ -10,6 +10,8 @@ table dim_date
 		summarizeBy: none
 		sourceColumn: date_day
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	column year
 		dataType: int64
 		lineageTag: b838cf1c-1ce0-5f4d-9d4a-d776c47878de
@@ -30,10 +32,10 @@ table dim_date
 
 	column month_name
 		dataType: string
-		sortByColumn: month
 		lineageTag: 80d19e74-356b-5a36-aaca-482632042866
 		summarizeBy: none
 		sourceColumn: month_name
+		sortByColumn: month
 
 	column day_of_month
 		dataType: int64
@@ -49,10 +51,10 @@ table dim_date
 
 	column day_name
 		dataType: string
-		sortByColumn: day_of_week
 		lineageTag: edcf3d0c-8cea-56d7-9fec-bf872292cfab
 		summarizeBy: none
 		sourceColumn: day_name
+		sortByColumn: day_of_week
 
 	column is_weekend
 		dataType: boolean

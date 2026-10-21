@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "card_3",
   "position": {
-    "x": 950,
-    "y": 100,
+    "x": 950.27355623100311,
+    "y": 122.55319148936171,
     "z": 6000,
-    "width": 300,
-    "height": 110,
+    "height": 87.537993920972653,
+    "width": 299.57446808510639,
     "tabOrder": 6000
   },
   "visual": {
@@ -34,5 +34,23 @@
       }
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "3ba23576416a4d070016",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fct_trips_hourly"
+              }
+            },
+            "Property": "Tip % of Fare"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

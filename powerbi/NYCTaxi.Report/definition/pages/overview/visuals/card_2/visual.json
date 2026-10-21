@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "card_2",
   "position": {
     "x": 640,
-    "y": 100,
+    "y": 122.55319148936171,
     "z": 5000,
-    "width": 300,
-    "height": 110,
+    "height": 87.537993920972653,
+    "width": 299.57446808510639,
     "tabOrder": 5000
   },
   "visual": {
@@ -34,5 +34,23 @@
       }
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "3e016e7736ff4b290938",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fct_trips_hourly"
+              }
+            },
+            "Property": "Avg Fare per Trip"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

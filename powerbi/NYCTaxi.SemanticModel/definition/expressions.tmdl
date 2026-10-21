@@ -1,6 +1,10 @@
 expression PgServer = "localhost:5432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: e1248774-fb08-5e49-8462-80eef51355a6
 
+	annotation PBI_ResultType = Text
+
 expression PgDatabase = "taxi" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
 	lineageTag: 8fcb86c6-0bfb-5734-8945-6bbd3f77271b
+
+	annotation PBI_ResultType = Text
 

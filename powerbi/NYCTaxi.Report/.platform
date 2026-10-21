@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "NYCTaxi"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "afda43ca-8a67-4055-8bf9-2d2c7c4ca4a9"
+  }
+}

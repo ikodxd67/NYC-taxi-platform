@@ -34,6 +34,12 @@ Docker Compose, unit-тесты и dbt гоняются в GitHub Actions.
   `SparkSubmitOperator` (client mode); dbt живёт в отдельном venv внутри образа
   Airflow, чтобы его пины не конфликтовали с Airflow.
 
+## Дашборд
+
+Power BI поверх звезды (`powerbi/NYCTaxi.pbip`), три месяца 2023 года:
+
+![Дашборд Power BI: поездки, выручка, средний чек, доля чаевых, выручка по дням, способы оплаты, поездки по часам, выручка по зонам посадки](docs/powerbi-dashboard.png)
+
 ## Архитектура
 
 ```mermaid

@@ -3,8 +3,15 @@ model Model
 	defaultPowerBIDataSourceVersion: powerBI_V3
 	discourageImplicitMeasures
 	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
 
 annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["dim_date","dim_zone","dim_payment_type","fct_trips_hourly","PgServer","PgDatabase"]
+
+annotation PBI_ProTooling = ["DevMode"]
 
 ref table dim_date
 ref table dim_zone

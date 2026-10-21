@@ -33,6 +33,12 @@ The pipeline runs in Docker Compose; unit tests and dbt run in GitHub Actions.
   `SparkSubmitOperator` (client mode); dbt lives in its own venv inside the
   Airflow image so its pins do not clash with Airflow.
 
+## Dashboard
+
+Power BI over the star schema (`powerbi/NYCTaxi.pbip`), three months of 2023:
+
+![Power BI dashboard: trips, revenue, average fare, tip share, revenue by day, payment types, trips by hour, revenue by pickup zone](docs/powerbi-dashboard.png)
+
 ## Architecture
 
 ```mermaid
