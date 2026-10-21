@@ -1,0 +1,12 @@
+relationship fct_date
+	fromColumn: fct_trips_hourly.trip_date
+	toColumn: dim_date.date_day
+
+relationship fct_zone
+	fromColumn: fct_trips_hourly.pickup_zone_id
+	toColumn: dim_zone.zone_id
+
+relationship fct_payment
+	fromColumn: fct_trips_hourly.payment_type_id
+	toColumn: dim_payment_type.payment_type_id
+

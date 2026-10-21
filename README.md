@@ -7,7 +7,8 @@
 A batch pipeline over the public **NYC TLC Yellow Taxi Trips** dataset that
 covers the whole data engineering loop in one Airflow run: ingestion into a
 data lake, distributed processing in Spark, a data quality gate, loading into
-a warehouse and dbt marts with tests. Everything runs in Docker Compose.
+a warehouse, dbt marts with tests and a star schema for a Power BI dashboard.
+The pipeline runs in Docker Compose; unit tests and dbt run in GitHub Actions.
 
 > **About the data.** This project uses the **real public** TLC trip records
 > (monthly Parquet files from the NYC Taxi & Limousine Commission). By default
@@ -21,6 +22,13 @@ a warehouse and dbt marts with tests. Everything runs in Docker Compose.
   partitioned by year/month) → gold (dbt marts).
 - **Fail-fast quality gate:** a Spark job checks not-null and value ranges on
   silver and stops the pipeline before anything reaches the warehouse.
+- **Star schema for BI:** `dim_date`, `dim_zone` (official TLC zone lookup),
+  `dim_payment_type` and `fct_trips_hourly` at day × hour × pickup zone ×
+  payment type grain: 8.8M trips become 370K rows that Power BI imports fast.
+  Only sums are stored, averages are DAX measures.
+- **Tests and CI:** pytest covers the Spark cleaning rules, the DQ gate and the
+  idempotent ingest (local Spark); CI also runs `dbt build` on Postgres with a
+  fixture, including a reconciliation test (fact vs staging trips and revenue).
 - **Spark on a standalone cluster:** jobs are submitted from Airflow with
   `SparkSubmitOperator` (client mode); dbt lives in its own venv inside the
   Airflow image so its pins do not clash with Airflow.
@@ -33,7 +41,8 @@ flowchart LR
     BR -->|Spark| SV[(S3, SeaweedFS<br/>silver)]
     SV --> DQ{Spark<br/>DQ gate}
     DQ -->|Spark JDBC| RAW[(PostgreSQL<br/>raw)]
-    RAW -->|dbt| GOLD[(PostgreSQL<br/>analytics marts)]
+    RAW -->|dbt| GOLD[(PostgreSQL<br/>analytics: marts + star)]
+    GOLD --> PBI[Power BI<br/>dashboard]
     AF[Airflow] -.-> TLC
 ```
 
@@ -50,8 +59,19 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
 - **dq_validate_silver** — not-null and range checks on key fields; fails
   and stops the pipeline on violation;
 - **load_postgres** — Spark loads silver → Postgres `raw.yellow_trips` (JDBC);
-- **dbt_build** — dbt builds the gold marts (`fct_daily_revenue`,
-  `fct_hourly_demand`, `fct_zone_stats`) and runs their tests.
+- **dbt_build** — dbt loads the TLC reference seeds, builds the marts
+  (`fct_daily_revenue`, `fct_hourly_demand`, `fct_zone_stats`) and the star
+  for BI (`dim_*`, `fct_trips_hourly`), and runs their tests.
+
+### Numbers from a run (2023-01 … 2023-03, 2026-10-21)
+
+| Step | Rows |
+|---|---|
+| bronze (raw TLC files) | 9,384,487 |
+| silver after cleaning | 8,799,775 (≈6 % dropped: zero passengers, bad distance/amount/duration, foreign months) |
+| `raw.yellow_trips` in Postgres | 8,799,775 |
+| `fct_trips_hourly` | 370,014 |
+| dbt build | 37 of 37 steps passed |
 
 ## Stack
 
@@ -63,6 +83,8 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
 | Warehouse | PostgreSQL 16 |
 | Transformations | dbt |
 | Data quality | Spark DQ gate (fail-fast) + dbt tests |
+| BI | Power BI (project in `powerbi/`, `.pbip` text format) |
+| Tests / CI | pytest + GitHub Actions (pytest, dbt build on Postgres) |
 | Infrastructure | Docker Compose |
 
 ## Running it
@@ -83,6 +105,16 @@ docker compose up -d
 
 Run the pipeline: Airflow UI → DAG `nyc_taxi_pipeline` → Trigger.
 
+Dashboard: open `powerbi/NYCTaxi.pbip` in Power BI Desktop, enter the
+Postgres login from `.env` (`localhost:5432`, database `taxi`) and refresh.
+
+Tests (Java and PySpark live in the Airflow image):
+
+```bash
+docker compose run --rm --no-deps -v "$PWD:/repo" -w /repo --entrypoint bash \
+  airflow-scheduler -c "pip install -q pytest==8.3.3 && python -m pytest -q"
+```
+
 Windows setup notes (WSL2, Docker Desktop) are in [SETUP.md](SETUP.md)
 (in Russian).
 
@@ -93,18 +125,17 @@ docker-compose.yml      the whole stack
 .env.example            configuration template
 dags/                   Airflow DAGs (ingest_taxi, nyc_taxi_pipeline)
 spark/jobs/             PySpark jobs (bronze→silver, DQ gate, silver→Postgres)
-dbt/                    dbt project (staging → marts)
+dbt/                    dbt project (seeds → staging → marts + star for BI)
+tests/                  pytest (Spark cleaning, DQ gate, ingest)
+powerbi/                Power BI project (model in TMDL, report in PBIR)
+.github/workflows/      CI
 data/                   local cache (not in git)
 ```
 
 ## What is not here
 
-- **No BI dashboard yet.** Metabase is in the compose file, but the dashboard
-  over the `analytics` marts has not been built.
-- **No tests or CI** for the Python and Spark code; quality is enforced only
-  by the DQ gate and dbt tests at run time.
-- **Full reload, not incremental:** each run rewrites the selected months;
-  the marts are flat aggregates without dimensions or SCD.
+- **Full reload, not incremental:** each run rewrites the selected months and
+  reloads `raw.yellow_trips`; no SCD (the TLC dimensions do not change).
 - **No benchmarks.** The project has no measured performance numbers yet.
 
 ## License

@@ -1,0 +1,114 @@
+table fct_trips_hourly
+	lineageTag: 79d49258-90f1-50e2-8349-b65001afda85
+
+	measure 'Trips' = SUM ( fct_trips_hourly[trips] )
+		formatString: #,0
+		lineageTag: d8a1e63c-28be-5a69-88ff-3216c9b4f479
+
+	measure 'Revenue' = SUM ( fct_trips_hourly[revenue] )
+		formatString: \$#,0
+		lineageTag: f2aad5f3-71f2-5afb-98a4-7db779962ab9
+
+	measure 'Avg Fare per Trip' = DIVIDE ( [Revenue], [Trips] )
+		formatString: \$#,0.00
+		lineageTag: cad214e5-101c-5365-929a-f053ff7037ec
+
+	measure 'Avg Distance (mi)' = DIVIDE ( SUM ( fct_trips_hourly[distance_miles] ), [Trips] )
+		formatString: #,0.0
+		lineageTag: 27e31e5d-f2c6-5479-9854-f57b94edca33
+
+	measure 'Avg Duration (min)' = DIVIDE ( SUM ( fct_trips_hourly[duration_min] ), [Trips] )
+		formatString: #,0.0
+		lineageTag: 3c1962f0-acc4-5b64-a1b4-552ea06cc9fc
+
+	measure 'Tip % of Fare' = DIVIDE ( SUM ( fct_trips_hourly[tip_amount] ), SUM ( fct_trips_hourly[fare_amount] ) )
+		formatString: 0.0%
+		lineageTag: dc7f1667-1448-55fe-bea6-f35fe65ce2f1
+
+	measure 'Passengers per Trip' = DIVIDE ( SUM ( fct_trips_hourly[passengers] ), [Trips] )
+		formatString: #,0.00
+		lineageTag: 21832a24-d725-518d-a9d7-441bb382cf0b
+
+	column trip_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: d629b1bb-aad9-5a0a-bb87-a3ff7cf73bbc
+		summarizeBy: none
+		sourceColumn: trip_date
+
+	column hour_of_day
+		dataType: int64
+		lineageTag: fb22416f-a63b-5005-9b28-bbed157543a5
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+	column pickup_zone_id
+		dataType: int64
+		lineageTag: 4dc4292b-fd8d-531e-8277-8266eea251ca
+		summarizeBy: none
+		sourceColumn: pickup_zone_id
+
+	column payment_type_id
+		dataType: int64
+		lineageTag: 849eb326-60fd-555d-9470-14db2c29c5f6
+		summarizeBy: none
+		sourceColumn: payment_type_id
+
+	column trips
+		dataType: int64
+		isHidden
+		lineageTag: 4fc6330d-e4e5-5ac3-9711-0c595e74ac9d
+		summarizeBy: sum
+		sourceColumn: trips
+
+	column passengers
+		dataType: int64
+		isHidden
+		lineageTag: 8ea7cdf4-86d0-53ec-9298-4019e742c4dd
+		summarizeBy: sum
+		sourceColumn: passengers
+
+	column revenue
+		dataType: double
+		isHidden
+		lineageTag: 1dfbb192-72ba-5ae4-b3bc-73eb1f93cf4e
+		summarizeBy: sum
+		sourceColumn: revenue
+
+	column fare_amount
+		dataType: double
+		isHidden
+		lineageTag: 8f162525-f18b-5d74-b196-3111da2306f6
+		summarizeBy: sum
+		sourceColumn: fare_amount
+
+	column tip_amount
+		dataType: double
+		isHidden
+		lineageTag: bfde1eab-852c-5667-b724-7616621faefa
+		summarizeBy: sum
+		sourceColumn: tip_amount
+
+	column distance_miles
+		dataType: double
+		isHidden
+		lineageTag: c902eff9-d658-5497-a983-220abe43a863
+		summarizeBy: sum
+		sourceColumn: distance_miles
+
+	column duration_min
+		dataType: double
+		isHidden
+		lineageTag: 27e35fe6-90d3-5a7b-bd90-da428c37106c
+		summarizeBy: sum
+		sourceColumn: duration_min
+
+	partition fct_trips_hourly = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgServer, PgDatabase),
+				    Data = Source{[Schema="analytics",Item="fct_trips_hourly"]}[Data]
+				in
+				    Data
+

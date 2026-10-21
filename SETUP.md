@@ -1,6 +1,6 @@
-# Phase 0 — Подготовка окружения (делаешь ты, один раз)
+# Подготовка окружения на Windows (один раз)
 
-Airflow, Spark, MinIO и Metabase работают в Docker-контейнерах, а Docker Desktop
+Airflow, Spark, SeaweedFS и Postgres работают в Docker-контейнерах, а Docker Desktop
 на Windows требует WSL2. Ниже — шаги установки. Нужны **права администратора** и
 **перезагрузка**.
 
@@ -29,7 +29,7 @@ wsl -l -v
 2. При установке оставь включённой опцию **«Use WSL 2 instead of Hyper-V»**.
 3. Запусти Docker Desktop, дождись статуса **«Engine running»** (зелёный значок кита).
 4. В Settings → Resources убедись, что доступно хотя бы **6–8 GB RAM** для Docker
-   (у нас стек тяжёлый: Airflow + Spark + Postgres + Metabase).
+   (стек тяжёлый: Airflow + Spark + Postgres + SeaweedFS).
 
 Проверка (в обычном PowerShell, не от админа):
 ```powershell
@@ -53,8 +53,7 @@ docker compose ps             # статус: все должны стать hea
 | Сервис | URL | Логин |
 |--------|-----|-------|
 | Airflow | http://localhost:8080 | admin / admin |
-| MinIO | http://localhost:9001 | minioadmin / minioadmin |
-| Metabase | http://localhost:3000 | задашь при первом входе |
+| SeaweedFS filer (озеро) | http://localhost:8888 | — |
 | Spark UI | http://localhost:8081 | — |
 
 ## Если что-то пойдёт не так
@@ -70,8 +69,10 @@ docker compose down -v
 docker compose up -d
 ```
 
----
+## Шаг 4. Дашборд Power BI
 
-**Когда `docker compose ps` покажет все сервисы running/healthy и откроются UI —
-напиши мне, и продолжим с Phase 3 (загрузка данных).** Если на каком-то шаге ошибка —
-скинь вывод `docker compose ps` и логи, разберём вместе.
+1. Поставь **Power BI Desktop** (бесплатно, Microsoft Store).
+2. После успешного запуска DAG открой `powerbi/NYCTaxi.pbip`.
+3. На запрос учётных данных PostgreSQL (`localhost:5432`, база `taxi`) выбери
+   «База данных» и введи `POSTGRES_USER` / `POSTGRES_PASSWORD` из `.env`.
+4. Нажми «Обновить».

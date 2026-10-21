@@ -7,7 +7,8 @@
 Пакетный пайплайн на публичном датасете **NYC TLC Yellow Taxi Trips**, который
 за один запуск Airflow проходит весь цикл дата-инженерии: загрузка в data lake,
 распределённая обработка в Spark, гейт качества данных, загрузка в хранилище и
-витрины dbt с тестами. Всё работает в Docker Compose.
+витрины dbt с тестами и звезда для дашборда Power BI. Пайплайн работает в
+Docker Compose, unit-тесты и dbt гоняются в GitHub Actions.
 
 > **Про данные.** Здесь **настоящие открытые** данные о поездках TLC
 > (помесячные Parquet-файлы NYC Taxi & Limousine Commission). По умолчанию
@@ -22,6 +23,13 @@
   типизировано, партиции по году/месяцу) → gold (витрины dbt).
 - **Гейт качества fail-fast:** Spark-задача проверяет not-null и диапазоны на
   silver и останавливает пайплайн до того, как что-то попадёт в хранилище.
+- **Звезда для BI:** `dim_date`, `dim_zone` (официальный справочник зон TLC),
+  `dim_payment_type` и `fct_trips_hourly` с зерном «день × час × зона посадки
+  × способ оплаты»: 8,8 млн поездок сжимаются в 370 тыс. строк, которые Power BI
+  импортирует быстро. Храним только суммы, средние — меры DAX.
+- **Тесты и CI:** pytest проверяет правила очистки Spark, DQ-гейт и
+  идемпотентную загрузку (локальный Spark); в CI ещё `dbt build` на Postgres с
+  фикстурой, включая сверку факта со staging по поездкам и выручке.
 - **Spark на standalone-кластере:** задачи сабмитятся из Airflow через
   `SparkSubmitOperator` (client mode); dbt живёт в отдельном venv внутри образа
   Airflow, чтобы его пины не конфликтовали с Airflow.
@@ -34,7 +42,8 @@ flowchart LR
     BR -->|Spark| SV[(S3, SeaweedFS<br/>silver)]
     SV --> DQ{Spark<br/>DQ-гейт}
     DQ -->|Spark JDBC| RAW[(PostgreSQL<br/>raw)]
-    RAW -->|dbt| GOLD[(PostgreSQL<br/>витрины analytics)]
+    RAW -->|dbt| GOLD[(PostgreSQL<br/>analytics: витрины + звезда)]
+    GOLD --> PBI[Power BI<br/>дашборд]
     AF[Airflow] -.-> TLC
 ```
 
@@ -51,8 +60,19 @@ ingest (по таску на месяц) → spark_bronze_to_silver → dq_valid
 - **dq_validate_silver** — not-null и диапазоны ключевых полей; при нарушении
   падает и останавливает пайплайн;
 - **load_postgres** — Spark грузит silver → Postgres `raw.yellow_trips` (JDBC);
-- **dbt_build** — dbt строит витрины gold (`fct_daily_revenue`,
-  `fct_hourly_demand`, `fct_zone_stats`) и прогоняет тесты.
+- **dbt_build** — dbt грузит справочники TLC (seeds), строит витрины
+  (`fct_daily_revenue`, `fct_hourly_demand`, `fct_zone_stats`) и звезду для BI
+  (`dim_*`, `fct_trips_hourly`), прогоняет тесты.
+
+### Цифры прогона (2023-01 … 2023-03, 2026-10-21)
+
+| Шаг | Строк |
+|---|---|
+| bronze (сырые файлы TLC) | 9 384 487 |
+| silver после очистки | 8 799 775 (≈6 % отсеяно: без пассажиров, кривые дистанция/сумма/длительность, чужие месяцы) |
+| `raw.yellow_trips` в Postgres | 8 799 775 |
+| `fct_trips_hourly` | 370 014 |
+| dbt build | 37 из 37 шагов прошли |
 
 ## Стек
 
@@ -64,6 +84,8 @@ ingest (по таску на месяц) → spark_bronze_to_silver → dq_valid
 | Хранилище | PostgreSQL 16 |
 | Трансформации | dbt |
 | Качество данных | Spark DQ-гейт (fail-fast) + тесты dbt |
+| BI | Power BI (проект в `powerbi/`, текстовый формат `.pbip`) |
+| Тесты / CI | pytest + GitHub Actions (pytest, dbt build на Postgres) |
 | Инфраструктура | Docker Compose |
 
 ## Запуск
@@ -84,6 +106,16 @@ docker compose up -d
 
 Запустить пайплайн: Airflow UI → DAG `nyc_taxi_pipeline` → Trigger.
 
+Дашборд: открыть `powerbi/NYCTaxi.pbip` в Power BI Desktop, ввести логин
+Postgres из `.env` (`localhost:5432`, база `taxi`) и нажать «Обновить».
+
+Тесты (Java и PySpark есть в образе Airflow):
+
+```bash
+docker compose run --rm --no-deps -v "$PWD:/repo" -w /repo --entrypoint bash \
+  airflow-scheduler -c "pip install -q pytest==8.3.3 && python -m pytest -q"
+```
+
 Подготовка окружения на Windows (WSL2, Docker Desktop) — в [SETUP.md](SETUP.md).
 
 ## Структура
@@ -93,18 +125,17 @@ docker-compose.yml      весь стек
 .env.example            шаблон конфигурации
 dags/                   DAG-и Airflow (ingest_taxi, nyc_taxi_pipeline)
 spark/jobs/             PySpark-задачи (bronze→silver, DQ-гейт, silver→Postgres)
-dbt/                    dbt-проект (staging → marts)
+dbt/                    dbt-проект (seeds → staging → витрины + звезда для BI)
+tests/                  pytest (очистка Spark, DQ-гейт, загрузка)
+powerbi/                проект Power BI (модель в TMDL, отчёт в PBIR)
+.github/workflows/      CI
 data/                   локальный кеш (не в git)
 ```
 
 ## Чего здесь нет
 
-- **Пока нет BI-дашборда.** Metabase есть в compose, но дашборд поверх витрин
-  `analytics` не собран.
-- **Нет тестов и CI** для кода на Python и Spark; качество держится только на
-  DQ-гейте и тестах dbt во время запуска.
 - **Полная перезапись, а не инкремент:** каждый запуск переписывает выбранные
-  месяцы; витрины — плоские агрегаты без измерений и SCD.
+  месяцы и перезаливает `raw.yellow_trips`; SCD нет (измерения TLC не меняются).
 - **Нет замеров.** Измеренных цифр производительности в проекте пока нет.
 
 ## Лицензия

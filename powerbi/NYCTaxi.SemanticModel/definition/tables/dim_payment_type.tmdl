@@ -1,0 +1,25 @@
+table dim_payment_type
+	lineageTag: 4bd37f80-b0d7-5470-a0d2-d4c78b2e2fe7
+
+	column payment_type_id
+		dataType: int64
+		isKey
+		lineageTag: e8fed4db-4762-5180-a5a1-52738d88345e
+		summarizeBy: none
+		sourceColumn: payment_type_id
+
+	column payment_type
+		dataType: string
+		lineageTag: b63f47f0-6239-5558-be7d-7b251bc2cd9a
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	partition dim_payment_type = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgServer, PgDatabase),
+				    Data = Source{[Schema="analytics",Item="dim_payment_type"]}[Data]
+				in
+				    Data
+

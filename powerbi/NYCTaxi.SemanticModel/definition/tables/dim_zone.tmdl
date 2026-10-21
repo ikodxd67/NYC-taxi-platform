@@ -1,0 +1,37 @@
+table dim_zone
+	lineageTag: d3292ee4-9838-5b8d-a389-d1e606598610
+
+	column zone_id
+		dataType: int64
+		isKey
+		lineageTag: 24aa5bc0-ea2b-585f-9bf9-3ec06a1ee3bb
+		summarizeBy: none
+		sourceColumn: zone_id
+
+	column borough
+		dataType: string
+		lineageTag: 82ccca82-91b7-5994-a781-72a323434639
+		summarizeBy: none
+		sourceColumn: borough
+
+	column zone_name
+		dataType: string
+		lineageTag: 9073963c-8d3b-55f8-ab8e-2752931e0372
+		summarizeBy: none
+		sourceColumn: zone_name
+
+	column service_zone
+		dataType: string
+		lineageTag: b39f0b9d-5383-541a-97c4-a81c08fe2226
+		summarizeBy: none
+		sourceColumn: service_zone
+
+	partition dim_zone = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgServer, PgDatabase),
+				    Data = Source{[Schema="analytics",Item="dim_zone"]}[Data]
+				in
+				    Data
+

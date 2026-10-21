@@ -1,0 +1,71 @@
+table dim_date
+	lineageTag: 80e07c98-d0a8-5f76-a96a-4d7c2146a011
+	dataCategory: Time
+
+	column date_day
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: a692ba43-12ca-5e78-9456-1a0044c997a5
+		summarizeBy: none
+		sourceColumn: date_day
+
+	column year
+		dataType: int64
+		lineageTag: b838cf1c-1ce0-5f4d-9d4a-d776c47878de
+		summarizeBy: none
+		sourceColumn: year
+
+	column month
+		dataType: int64
+		lineageTag: c421dbf4-17cb-5785-9526-ebf75fc960b2
+		summarizeBy: none
+		sourceColumn: month
+
+	column year_month
+		dataType: string
+		lineageTag: 56a3faa2-d20f-5f70-8695-ee2b2e596390
+		summarizeBy: none
+		sourceColumn: year_month
+
+	column month_name
+		dataType: string
+		sortByColumn: month
+		lineageTag: 80d19e74-356b-5a36-aaca-482632042866
+		summarizeBy: none
+		sourceColumn: month_name
+
+	column day_of_month
+		dataType: int64
+		lineageTag: 2b0d3fd6-5c93-5697-aaa6-23e0709a979b
+		summarizeBy: none
+		sourceColumn: day_of_month
+
+	column day_of_week
+		dataType: int64
+		lineageTag: 07e10fa2-682c-5824-826b-4688da2ceb65
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+	column day_name
+		dataType: string
+		sortByColumn: day_of_week
+		lineageTag: edcf3d0c-8cea-56d7-9fec-bf872292cfab
+		summarizeBy: none
+		sourceColumn: day_name
+
+	column is_weekend
+		dataType: boolean
+		lineageTag: 74ad5e15-725b-5d0a-a44d-04a77ffa69a0
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(PgServer, PgDatabase),
+				    Data = Source{[Schema="analytics",Item="dim_date"]}[Data]
+				in
+				    Data
+
