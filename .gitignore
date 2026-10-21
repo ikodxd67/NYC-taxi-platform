@@ -2,6 +2,8 @@
 data/
 *.parquet
 *.csv
+# справочники TLC для dbt seed — маленькие и нужны в репозитории
+!dbt/seeds/*.csv
 
 # Секреты
 .env
@@ -17,15 +19,13 @@ venv/
 dbt/target/
 dbt/dbt_packages/
 dbt/logs/
+dbt/.user.yml
 
 # Airflow
 logs/
 airflow.db
 airflow-webserver.pid
 standalone_admin_password.txt
-
-# Great Expectations (генерируемое)
-great_expectations/uncommitted/
 
 # Spark
 spark-warehouse/

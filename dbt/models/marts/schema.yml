@@ -24,3 +24,46 @@ models:
     columns:
       - name: pickup_zone_id
         tests: [not_null, unique]
+
+  # ---- звезда для BI ----
+  - name: dim_zone
+    description: Зоны такси TLC (официальный справочник) с районом (borough).
+    columns:
+      - name: zone_id
+        tests: [not_null, unique]
+      - name: borough
+        tests: [not_null]
+
+  - name: dim_payment_type
+    description: Способ оплаты по словарю TLC.
+    columns:
+      - name: payment_type_id
+        tests: [not_null, unique]
+
+  - name: dim_date
+    description: Календарь на весь период поездок.
+    columns:
+      - name: date_day
+        tests: [not_null, unique]
+
+  - name: fct_trips_hourly
+    description: >
+      Поездки по «день × час × зона посадки × способ оплаты». Только суммы —
+      средние BI считает сам (DIVIDE суммы на число поездок).
+    columns:
+      - name: trip_date
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_day}
+      - name: hour_of_day
+        tests: [not_null]
+      - name: pickup_zone_id
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_zone'), field: zone_id}
+      - name: payment_type_id
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_payment_type'), field: payment_type_id}
+      - name: trips
+        tests: [not_null]

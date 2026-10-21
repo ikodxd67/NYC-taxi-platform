@@ -4,6 +4,7 @@ version: "1.0.0"
 profile: nyc_taxi
 
 model-paths: ["models"]
+seed-paths: ["seeds"]
 test-paths: ["tests"]
 macro-paths: ["macros"]
 
@@ -18,3 +19,12 @@ models:
     marts:
       +materialized: table
       +schema: analytics
+
+# Справочники TLC: зоны (официальный CSV) и коды оплаты (словарь от 18.03.2025).
+seeds:
+  nyc_taxi:
+    +schema: staging
+    taxi_zone_lookup:
+      +column_types: {location_id: int, borough: text, zone: text, service_zone: text}
+    payment_types:
+      +column_types: {payment_type_id: int, payment_type: text}

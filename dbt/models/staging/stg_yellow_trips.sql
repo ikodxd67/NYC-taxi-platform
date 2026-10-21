@@ -7,6 +7,7 @@ select
     pulocationid::int                 as pickup_zone_id,
     dolocationid::int                 as dropoff_zone_id,
     payment_type::int                 as payment_type_id,
+    ratecodeid::int                   as rate_code_id,
     fare_amount::numeric              as fare_amount,
     tip_amount::numeric               as tip_amount,
     total_amount::numeric             as total_amount,
