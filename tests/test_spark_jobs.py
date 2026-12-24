@@ -42,6 +42,23 @@ def test_clean_drops_bad_rows(spark):
     assert clean(df, 2023, 1).count() == 1
 
 
+def test_unknown_passenger_count_is_kept(spark):
+    # у Flex Fare (payment_type 0) TLC не заполняет passenger_count: поездка настоящая
+    rows = [raw(datetime(2023, 1, 10, 8, 0)), raw(datetime(2023, 1, 10, 9, 0), passengers=None)]
+    df = clean(spark.createDataFrame(rows, RAW_COLUMNS), 2023, 1)
+    assert sorted((r["passenger_count"] for r in df.collect()), key=str) == [1, None]
+    assert check(df) == []
+
+
+def test_dq_gate_still_checks_known_passenger_count(spark):
+    from pyspark.sql import functions as F
+
+    df = clean(spark.createDataFrame([raw(datetime(2023, 1, 10, 8, 0))], RAW_COLUMNS), 2023, 1)
+    assert check(df.withColumn("passenger_count", F.lit(9))) == ["passenger_count: 1 значений вне диапазона [1, 8]"]
+    # послабление только для пассажиров: пустая сумма остаётся нарушением
+    assert any(f.startswith("total_amount") for f in check(df.withColumn("total_amount", F.lit(None).cast("double"))))
+
+
 def test_clean_aligns_types_across_months(spark):
     # в сырье TLC vendorid бывает INT64 в одном месяце и INT32 в другом
     df = spark.createDataFrame([raw(datetime(2023, 2, 1, 8, 0), vendor=2)], RAW_COLUMNS)

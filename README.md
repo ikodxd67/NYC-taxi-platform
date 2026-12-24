@@ -79,6 +79,15 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
 | `fct_trips_hourly` | 370,014 |
 | dbt build | 37 of 37 steps passed |
 
+**Fixed after this run:** the filter `passenger_count between 1 and 8` also
+dropped trips where the count is NULL. TLC leaves it empty for Flex Fare trips,
+so 216,402 real trips worth $6.4M disappeared, and the quality gate stayed green
+because it repeated the same rule. Now the trip is kept with an unknown count,
+and passengers per trip is averaged only over trips where it is known. The fixed
+cleaning job on the same three files keeps 9,016,177 trips (3.9 % dropped), which
+gives 458,103 rows at the `fct_trips_hourly` grain. The table above and the
+dashboard screenshot are from the run before the fix.
+
 ## Stack
 
 | Layer | Technology |

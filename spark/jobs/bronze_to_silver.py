@@ -9,7 +9,7 @@
         bronze_to_silver.py --months 2023-01 2023-02 2023-03
 
 Правила очистки (типичны для NYC Taxi и легко объяснимы на собеседовании):
-  - passenger_count в [1, 8]
+  - passenger_count в [1, 8] или NULL (у Flex Fare TLC его не заполняет)
   - trip_distance в (0, 200] миль
   - total_amount в (0, 1000] $
   - posadka раньше высадки; длительность в (0, 12ч]
@@ -85,7 +85,11 @@ def clean(df: DataFrame, year: int, mon: int) -> DataFrame:
         .withColumn("pickup_year", F.year("tpep_pickup_datetime"))
         .withColumn("pickup_month", F.month("tpep_pickup_datetime"))
         # Фильтры качества.
-        .filter(F.col("passenger_count").between(1, 8))
+        # NULL.between(...) даёт NULL, и filter молча выбросил бы настоящую поездку.
+        .filter(
+            F.col("passenger_count").isNull()
+            | F.col("passenger_count").between(1, 8)
+        )
         .filter((F.col("trip_distance") > 0) & (F.col("trip_distance") <= 200))
         .filter((F.col("total_amount") > 0) & (F.col("total_amount") <= 1000))
         .filter(

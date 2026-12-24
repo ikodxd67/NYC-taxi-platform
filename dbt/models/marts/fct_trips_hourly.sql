@@ -8,6 +8,7 @@ select
     payment_type_id,
     count(*)                           as trips,
     sum(passenger_count)               as passengers,
+    count(passenger_count)             as trips_with_passengers,  -- у Flex Fare число пассажиров неизвестно
     sum(total_amount)                  as revenue,
     sum(fare_amount)                   as fare_amount,
     sum(tip_amount)                    as tip_amount,

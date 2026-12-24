@@ -25,7 +25,7 @@ table fct_trips_hourly
 		formatString: 0.0%
 		lineageTag: dc7f1667-1448-55fe-bea6-f35fe65ce2f1
 
-	measure 'Passengers per Trip' = DIVIDE ( SUM ( fct_trips_hourly[passengers] ), [Total Trips] )
+	measure 'Passengers per Trip' = DIVIDE ( SUM ( fct_trips_hourly[passengers] ), SUM ( fct_trips_hourly[trips_with_passengers] ) )
 		formatString: #,0.00
 		lineageTag: 21832a24-d725-518d-a9d7-441bb382cf0b
 
@@ -69,6 +69,13 @@ table fct_trips_hourly
 		lineageTag: 8ea7cdf4-86d0-53ec-9298-4019e742c4dd
 		summarizeBy: sum
 		sourceColumn: passengers
+
+	column trips_with_passengers
+		dataType: int64
+		isHidden
+		lineageTag: 5b0e3c1e-7d1a-5c52-9a0b-3f6f2f6f8c41
+		summarizeBy: sum
+		sourceColumn: trips_with_passengers
 
 	column revenue
 		dataType: double

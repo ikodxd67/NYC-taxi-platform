@@ -9,7 +9,7 @@
   - таблица не пустая;
   - нет NULL в ключевых колонках (даты, суммы, зоны);
   - trip_distance в (0, 200], total_amount в (0, 1000],
-    passenger_count в [1, 8], trip_duration_min в (0, 720];
+    passenger_count в [1, 8] или NULL, trip_duration_min в (0, 720];
   - pickup_year/pickup_month заполнены (партиционные ключи).
 
 Запуск:
@@ -63,6 +63,9 @@ RANGE_COLUMNS = {
     "trip_duration_min": (0.0, 720.0),
 }
 
+# Здесь NULL значит «неизвестно», а не ошибка: у Flex Fare TLC не заполняет поле.
+NULLABLE_COLUMNS = {"passenger_count"}
+
 
 def validate(spark: SparkSession, bucket: str) -> list[str]:
     """Читает silver и прогоняет ожидания; список нарушений (пустой = всё ок)."""
@@ -85,10 +88,9 @@ def check(df: DataFrame) -> list[str]:
         for c in NOT_NULL_COLUMNS
     ]
     for col, (lo, hi) in RANGE_COLUMNS.items():
-        out_of_range = (
-            F.col(col).isNull()
-            | (F.col(col) < F.lit(lo))
-            | (F.col(col) > F.lit(hi))
+        out_of_range = F.coalesce(
+            (F.col(col) < F.lit(lo)) | (F.col(col) > F.lit(hi)),
+            F.lit(col not in NULLABLE_COLUMNS),
         )
         metrics.append(F.sum(out_of_range.cast("long")).alias(f"range__{col}"))
 
