@@ -63,7 +63,8 @@ ingest (по таску на месяц) → spark_bronze_to_silver → dq_valid
 - **ingest** — качает parquet TLC в bronze (S3), идемпотентно;
 - **spark_bronze_to_silver** — Spark чистит и типизирует bronze → silver
   (партиции по году/месяцу);
-- **dq_validate_silver** — not-null и диапазоны ключевых полей; при нарушении
+- **dq_validate_silver** — not-null и диапазоны ключевых полей, а также доля строк,
+  отброшенных очисткой за месяц (bronze против silver, не больше 5 %); при нарушении
   падает и останавливает пайплайн;
 - **load_postgres** — Spark грузит silver → Postgres `raw.yellow_trips` (JDBC);
 - **dbt_build** — dbt грузит справочники TLC (seeds), строит витрины

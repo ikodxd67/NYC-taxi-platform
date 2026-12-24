@@ -62,7 +62,8 @@ ingest (one task per month) → spark_bronze_to_silver → dq_validate_silver
 - **ingest** — downloads TLC Parquet into bronze (S3), idempotent;
 - **spark_bronze_to_silver** — Spark cleans and types bronze → silver
   (partitioned by year/month);
-- **dq_validate_silver** — not-null and range checks on key fields; fails
+- **dq_validate_silver** — not-null and range checks on key fields, plus the share
+  of rows the cleaning dropped per month (bronze vs silver, at most 5 %); fails
   and stops the pipeline on violation;
 - **load_postgres** — Spark loads silver → Postgres `raw.yellow_trips` (JDBC);
 - **dbt_build** — dbt loads the TLC reference seeds, builds the marts

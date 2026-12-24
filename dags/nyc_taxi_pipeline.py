@@ -81,6 +81,7 @@ def nyc_taxi_pipeline():
         conn_id="spark_default",
         application=f"{SPARK_JOBS}/validate_silver.py",
         packages=HADOOP_AWS,
+        application_args=["--months", "{{ ' '.join(params.months) }}"],
         verbose=False,
     )
 

@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 
 from bronze_to_silver import clean, parse_months
-from validate_silver import check
+from validate_silver import check, check_dropped, rows_by_month
 
 RAW_COLUMNS = [
     "VendorID", "tpep_pickup_datetime", "tpep_dropoff_datetime", "passenger_count", "trip_distance",
@@ -89,3 +89,19 @@ def test_dq_gate_reports_violations(spark):
 def test_dq_gate_fails_on_empty_silver(spark):
     df = clean(spark.createDataFrame([raw(datetime(2023, 1, 10, 8, 0))], RAW_COLUMNS), 2023, 1).limit(0)
     assert check(df) == ["silver пустой (0 строк)"]
+
+
+def test_dropped_share_is_checked_per_month():
+    # цифры настоящие: январь 2023 до исправления NULL-пассажиров терял 6 %, после — 3,9 %
+    assert check_dropped({"2023-01": 3_066_766}, {"2023-01": 2_945_951}) == []
+    [failure] = check_dropped({"2023-01": 3_066_766}, {"2023-01": 2_881_797})
+    assert failure.startswith("2023-01: очистка отбросила 6.0%")
+    # хороший месяц не прячет плохой, пропавший месяц — это 100 % потерь
+    both = check_dropped({"2023-01": 100, "2023-02": 100}, {"2023-01": 100})
+    assert both == ["2023-02: очистка отбросила 100.0% строк (допустимо 5.0%)"]
+    assert check_dropped({"2023-01": 0}, {}) != []
+
+
+def test_rows_by_month(spark):
+    rows = [raw(datetime(2023, 1, 10, 8, 0)), raw(datetime(2023, 1, 11, 8, 0))]
+    assert rows_by_month(clean(spark.createDataFrame(rows, RAW_COLUMNS), 2023, 1)) == {"2023-01": 2}

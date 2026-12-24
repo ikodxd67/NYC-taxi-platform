@@ -10,10 +10,12 @@
   - нет NULL в ключевых колонках (даты, суммы, зоны);
   - trip_distance в (0, 200], total_amount в (0, 1000],
     passenger_count в [1, 8] или NULL, trip_duration_min в (0, 720];
-  - pickup_year/pickup_month заполнены (партиционные ключи).
+  - pickup_year/pickup_month заполнены (партиционные ключи);
+  - по каждому месяцу очистка отбросила не больше --max-dropped строк bronze.
 
 Запуск:
-    spark-submit --packages org.apache.hadoop:hadoop-aws:3.3.4 validate_silver.py
+    spark-submit --packages org.apache.hadoop:hadoop-aws:3.3.4 validate_silver.py \
+        --months 2023-01 2023-02 2023-03
 """
 from __future__ import annotations
 
@@ -22,6 +24,8 @@ import os
 import sys
 
 from pyspark.sql import DataFrame, SparkSession, functions as F
+
+from bronze_to_silver import parse_months
 
 
 def build_spark(app_name: str = "validate_silver") -> SparkSession:
@@ -67,9 +71,43 @@ RANGE_COLUMNS = {
 NULLABLE_COLUMNS = {"passenger_count"}
 
 
-def validate(spark: SparkSession, bucket: str) -> list[str]:
+# За январь–март 2023 очистка отбрасывает 3,9–4,0 % месяца. Проверки диапазонов
+# повторяют правила очистки и не видят, если сама очистка выбросила лишнее.
+MAX_DROPPED = 0.05
+
+
+def validate(
+    spark: SparkSession, bucket: str, months: list[str], max_dropped: float = MAX_DROPPED
+) -> list[str]:
     """Читает silver и прогоняет ожидания; список нарушений (пустой = всё ок)."""
-    return check(spark.read.parquet(f"s3a://{bucket}/silver/yellow").cache())
+    silver = spark.read.parquet(f"s3a://{bucket}/silver/yellow").cache()
+    bronze_rows = {
+        m: spark.read.parquet(f"s3a://{bucket}/bronze/yellow/yellow_tripdata_{m}.parquet").count()
+        for m in months
+    }
+    return check(silver) + check_dropped(bronze_rows, rows_by_month(silver), max_dropped)
+
+
+def rows_by_month(df: DataFrame) -> dict[str, int]:
+    """Строк silver по месяцам: {"2023-01": 2945951, ...}."""
+    rows = df.groupBy("pickup_year", "pickup_month").count().collect()
+    return {f"{r['pickup_year']}-{r['pickup_month']:02d}": r["count"] for r in rows}
+
+
+def check_dropped(
+    bronze: dict[str, int], silver: dict[str, int], max_dropped: float = MAX_DROPPED
+) -> list[str]:
+    """Сверка bronze и silver по месяцам: сколько строк потеряла очистка."""
+    failures = []
+    for month, rows_in in bronze.items():
+        rows_out = silver.get(month, 0)
+        share = 1 - rows_out / rows_in if rows_in else 1.0
+        print(f"[dq] {month}: {rows_in:,} -> {rows_out:,}, отброшено {share:.1%}")
+        if share > max_dropped:
+            failures.append(
+                f"{month}: очистка отбросила {share:.1%} строк (допустимо {max_dropped:.1%})"
+            )
+    return failures
 
 
 def check(df: DataFrame) -> list[str]:
@@ -113,12 +151,14 @@ def check(df: DataFrame) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--months", nargs="+", required=True, help="YYYY-MM ...")
     parser.add_argument("--bucket", default=os.getenv("S3_BUCKET", "taxi-lake"))
+    parser.add_argument("--max-dropped", type=float, default=MAX_DROPPED)
     args = parser.parse_args()
 
     spark = build_spark()
     try:
-        failures = validate(spark, args.bucket)
+        failures = validate(spark, args.bucket, parse_months(args.months), args.max_dropped)
     finally:
         spark.stop()
 
